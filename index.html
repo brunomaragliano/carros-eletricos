@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carros Elétricos no Brasil</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #5a5a72;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── Header ── */
+  .main-header { text-align: center; margin-bottom: 48px; }
+  .main-header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    letter-spacing: 0.07em;
+    color: #f0f0ff;
+    line-height: 1;
+  }
+  .main-header p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ── Tab nav ── */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 10px 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { border-color: #444; color: var(--text); }
+  .tab-btn.active {
+    border-color: #fff;
+    color: #fff;
+    background: #1e1e2e;
+  }
+
+  /* ── Sort bar ── */
+  .sort-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+  .sort-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .sort-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .sort-btn:hover { border-color: #555; color: var(--text); }
+  .sort-btn.active {
+    border-color: #a78bfa;
+    color: #a78bfa;
+    background: rgba(167,139,250,0.08);
+  }
+
+  /* ── Panel ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    letter-spacing: 0.06em;
+    text-align: center;
+    margin-bottom: 8px;
+    color: #f0f0ff;
+  }
+  .section-sub {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 36px;
+  }
+
+  /* ── Chart ── */
+  .chart-wrapper { width: 100%; overflow-x: auto; padding-bottom: 8px; }
+  .chart-container {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    min-width: 900px;
+    height: 480px;
+    padding: 0 8px;
+  }
+  .y-axis { position: absolute; top: 0; left: 0; right: 0; bottom: 40px; pointer-events: none; }
+  .y-gridline {
+    position: absolute; left: 0; right: 0;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center;
+  }
+  .y-label {
+    font-size: 0.65rem; color: var(--muted);
+    white-space: nowrap; padding-right: 6px;
+    transform: translateY(-50%); letter-spacing: 0.04em;
+  }
+  .bar-group {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end;
+    height: 100%; padding-bottom: 40px;
+    position: relative; cursor: pointer;
+  }
+  .bar {
+    width: 100%; min-width: 6px;
+    border-radius: 2px 2px 0 0;
+    transition: filter 0.15s, transform 0.15s;
+    position: relative;
+    transform-origin: bottom;
+    animation: grow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes grow {
+    from { transform: scaleY(0); opacity: 0; }
+    to   { transform: scaleY(1); opacity: 1; }
+  }
+  .bar-group:hover .bar { filter: brightness(1.4) saturate(1.2); transform: scaleY(1.01); }
+  .bar-label {
+    position: absolute; bottom: 18px;
+    font-size: 0.5rem; color: var(--muted);
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    white-space: nowrap; letter-spacing: 0.05em;
+    text-transform: uppercase; pointer-events: none;
+  }
+  .tooltip {
+    display: none;
+    position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a28; border: 1px solid #2a2a40;
+    border-radius: 6px; padding: 8px 12px;
+    font-size: 0.72rem; white-space: nowrap;
+    z-index: 10; pointer-events: none;
+    line-height: 1.7; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  }
+  .tooltip strong { font-size: 0.82rem; display: block; }
+  .bar-group:hover .tooltip { display: block; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex; flex-wrap: wrap;
+    gap: 10px 20px; justify-content: center;
+    margin-top: 28px;
+  }
+  .legend-item {
+    display: flex; align-items: center;
+    gap: 8px; font-size: 0.78rem;
+    color: var(--text); letter-spacing: 0.04em;
+  }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  .chart-foot {
+    text-align: center; margin-top: 20px;
+    font-size: 0.68rem; color: var(--muted);
+    letter-spacing: 0.09em; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<div class="main-header">
+  <h1>Elétricos no Brasil</h1>
+  <p>Preço de venda em R$ · 62 modelos · 9 montadoras</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('brand', this)">Por Montadora</button>
+  <button class="tab-btn" onclick="switchTab('category', this)">Por Categoria</button>
+  <button class="tab-btn" onclick="switchTab('engine', this)">Por Motor</button>
+</div>
+
+<div class="sort-bar">
+  <span class="sort-label">Ordenar:</span>
+  <button class="sort-btn active" onclick="setSort('asc', this)">↑ Preço Crescente</button>
+  <button class="sort-btn" onclick="setSort('desc', this)">↓ Preço Decrescente</button>
+  <button class="sort-btn" onclick="setSort('alpha', this)">A–Z Montadora</button>
+</div>
+
+<!-- PANEL: BRAND -->
+<div class="panel active" id="panel-brand">
+  <div class="section-title">Por Montadora</div>
+  <div class="section-sub">Cada cor representa uma marca</div>
+  <div class="chart-wrapper"><div class="chart-container" id="chart-brand"></div></div>
+  <div class="legend" id="legend-brand"></div>
+  <div class="chart-foot" id="foot-brand"></div>
+</div>
+
+<!-- PANEL: CATEGORY -->
+<div class="panel" id="panel-category">
+  <div class="section-title">Por Categoria do Veículo</div>
+  <div class="section-sub">Cada cor representa uma categoria</div>
+  <div class="chart-wrapper"><div class="chart-container" id="chart-category"></div></div>
+  <div class="legend" id="legend-category"></div>
+  <div class="chart-foot" id="foot-category"></div>
+</div>
+
+<!-- PANEL: ENGINE -->
+<div class="panel" id="panel-engine">
+  <div class="section-title">Por Tipo de Motor</div>
+  <div class="section-sub">Cada cor representa a motorização</div>
+  <div class="chart-wrapper"><div class="chart-container" id="chart-engine"></div></div>
+  <div class="legend" id="legend-engine"></div>
+  <div class="chart-foot" id="foot-engine"></div>
+</div>
+
+<script>
+const rawData = [
+  {price:119990,brand:"BYD",category:"Hatch",engine:"EV",model:"Dolphin Mini"},
+  {price:119990,brand:"Geely",category:"Hatch",engine:"EV",model:"EX2 PRO"},
+  {price:136800,brand:"Geely",category:"Hatch",engine:"EV",model:"EX2 MAX"},
+  {price:149990,brand:"BYD",category:"Hatch",engine:"EV",model:"Dolphin"},
+  {price:149990,brand:"Cherry",category:"Sedan",engine:"HEV",model:"Arrizo 6 Pro Hybrid"},
+  {price:154000,brand:"GWM",category:"Hatch",engine:"EV",model:"ORA 03 SKIN BEV48"},
+  {price:159990,brand:"O&J",category:"SUV",engine:"HEV",model:"5 SHS-H Luxury"},
+  {price:164600,brand:"MG",category:"Hatch",engine:"EV",model:"MG4 Comfort"},
+  {price:169000,brand:"GWM",category:"Hatch",engine:"EV",model:"ORA BEV58"},
+  {price:170990,brand:"GAC",category:"Sedan",engine:"EV",model:"Aion ES"},
+  {price:175990,brand:"BYD",category:"Sedan",engine:"PHEV",model:"Hybrid -King DM-i"},
+  {price:175990,brand:"GAC",category:"SUV",engine:"EV",model:"Aion Y Premium"},
+  {price:179990,brand:"Cherry",category:"SUV",engine:"HEV",model:"Tiggo 7 Pro Hybrid"},
+  {price:182990,brand:"BYD",category:"SUV",engine:"EV",model:"EV - Yuan Pro"},
+  {price:182990,brand:"Leap",category:"SUV",engine:"EV",model:"B20"},
+  {price:184800,brand:"BYD",category:"Hatch",engine:"EV",model:"EV - Dolphin Plus"},
+  {price:184990,brand:"O&J",category:"SUV",engine:"HEV",model:"5 SHS-H Prestige"},
+  {price:185800,brand:"MG",category:"SUV",engine:"EV",model:"S5 Comfort"},
+  {price:187990,brand:"GAC",category:"SUV",engine:"EV",model:"Aion Y Elite"},
+  {price:189000,brand:"GWM",category:"Hatch",engine:"EV",model:"ORA 03 GT BEV63"},
+  {price:189800,brand:"MG",category:"Hatch",engine:"EV",model:"MG4 Luxury"},
+  {price:191990,brand:"GAC",category:"SUV",engine:"HEV",model:"GS4 Premium"},
+  {price:199900,brand:"Jetour",category:"SUV",engine:"PHEV",model:"S06 Advance"},
+  {price:199990,brand:"BYD",category:"SUV",engine:"PHEV",model:"Hybrid -Song Pro DM-i"},
+  {price:204990,brand:"Leap",category:"SUV",engine:"EV",model:"C10"},
+  {price:205800,brand:"Geely",category:"SUV",engine:"EV",model:"EX5 PRO"},
+  {price:209990,brand:"O&J",category:"SUV",engine:"EV",model:"E5"},
+  {price:209990,brand:"GAC",category:"SUV",engine:"HEV",model:"GS4 Elite"},
+  {price:219800,brand:"MG",category:"SUV",engine:"EV",model:"S5 Luxury"},
+  {price:219990,brand:"GAC",category:"SUV",engine:"EV",model:"Aion V"},
+  {price:219990,brand:"Cherry",category:"SUV",engine:"PHEV",model:"Tiggo 7 Pro Plug-in Hybrid"},
+  {price:220000,brand:"GWM",category:"Pick-up",engine:"Combustion",model:"POER P30 Trail"},
+  {price:223000,brand:"GWM",category:"SUV",engine:"HEV",model:"Novo Haval H6 HEV2"},
+  {price:225800,brand:"Geely",category:"SUV",engine:"EV",model:"EX5 MAX"},
+  {price:229800,brand:"MG",category:"Hatch",engine:"EV",model:"MG4 XPower"},
+  {price:229900,brand:"Jetour",category:"SUV",engine:"PHEV",model:"S06 Premium"},
+  {price:234990,brand:"O&J",category:"SUV",engine:"PHEV",model:"7 SHS Luxury"},
+  {price:235990,brand:"BYD",category:"SUV",engine:"EV",model:"EV - Yuan Plus"},
+  {price:240000,brand:"GWM",category:"Pick-up",engine:"Combustion",model:"POER P30 Exclusive"},
+  {price:248000,brand:"GWM",category:"SUV",engine:"PHEV",model:"Novo Haval H6 PHEV19"},
+  {price:249990,brand:"BYD",category:"SUV",engine:"PHEV",model:"Hybrid -Song Plus DM-i"},
+  {price:249990,brand:"Jetour",category:"SUV",engine:"PHEV",model:"T1 Advance"},
+  {price:254990,brand:"O&J",category:"SUV",engine:"PHEV",model:"7 SHS-P Luxury"},
+  {price:256990,brand:"O&J",category:"SUV",engine:"PHEV",model:"7 SHS Prestige"},
+  {price:259990,brand:"BYD",category:"Sedan",engine:"EV",model:"EV - Seal"},
+  {price:264900,brand:"Jetour",category:"SUV",engine:"PHEV",model:"T1 Premium"},
+  {price:269990,brand:"Cherry",category:"SUV",engine:"PHEV",model:"Tiggo 8 Pro Plug-in Hybrid"},
+  {price:279990,brand:"O&J",category:"SUV",engine:"PHEV",model:"7 SHS-P Prestige"},
+  {price:288000,brand:"GWM",category:"SUV",engine:"PHEV",model:"Novo Haval H6 PHEV35"},
+  {price:289900,brand:"Jetour",category:"SUV",engine:"PHEV",model:"T2 Advance"},
+  {price:299800,brand:"BYD",category:"SUV",engine:"PHEV",model:"Hybrid -Song Plus Premium DM-i"},
+  {price:299900,brand:"Jetour",category:"SUV",engine:"PHEV",model:"T2 Premium"},
+  {price:309990,brand:"GAC",category:"SUV",engine:"EV",model:"Hyptech HT Elite"},
+  {price:325000,brand:"GWM",category:"SUV",engine:"PHEV",model:"Novo Haval H6 GT"},
+  {price:329000,brand:"GWM",category:"Pick-up",engine:"Combustion",model:"HAVAL H9"},
+  {price:339000,brand:"GWM",category:"Pick-up",engine:"PHEV",model:"TANK300"},
+  {price:339800,brand:"BYD",category:"Pick-up",engine:"PHEV",model:"Hybrid -Shark"},
+  {price:359990,brand:"GAC",category:"SUV",engine:"EV",model:"Hyptech HT Ultra"},
+  {price:399990,brand:"BYD",category:"SUV",engine:"PHEV",model:"Hybrid - Atto 8"},
+  {price:426800,brand:"BYD",category:"SUV",engine:"EV",model:"EV - TAN"},
+  {price:429000,brand:"GWM",category:"SUV",engine:"PHEV",model:"WEY 07"},
+  {price:559800,brand:"BYD",category:"Sedan",engine:"EV",model:"EV - Han"},
+];
+
+const brandColors = {
+  "BYD":"#4ade80","Geely":"#60a5fa","Cherry":"#f472b6",
+  "GWM":"#fb923c","O&J":"#a78bfa","MG":"#facc15",
+  "GAC":"#38bdf8","Jetour":"#f87171","Leap":"#34d399",
+};
+const categoryColors = {
+  "Hatch":"#60a5fa","Sedan":"#f472b6","SUV":"#4ade80","Pick-up":"#fb923c",
+};
+const engineColors = {
+  "EV":"#4ade80","PHEV":"#a78bfa","HEV":"#facc15","Combustion":"#f87171",
+};
+
+const maxPrice = 560000;
+const gridValues = [100000,150000,200000,250000,300000,350000,400000,450000,500000,550000];
+const chartInnerH = 440;
+
+let currentSort = 'asc';
+
+const sortLabels = {
+  asc:   '↑ Preço crescente',
+  desc:  '↓ Preço decrescente',
+  alpha: 'A–Z por montadora',
+};
+
+function getSortedData() {
+  const d = [...rawData];
+  if (currentSort === 'asc')   return d.sort((a,b) => a.price - b.price);
+  if (currentSort === 'desc')  return d.sort((a,b) => b.price - a.price);
+  if (currentSort === 'alpha') return d.sort((a,b) => a.brand.localeCompare(b.brand) || a.price - b.price);
+  return d;
+}
+
+function buildChart(containerId, legendId, footId, colorMap, colorKey) {
+  const chart = document.getElementById(containerId);
+  chart.innerHTML = '';
+
+  // Y gridlines
+  const yAxis = document.createElement('div');
+  yAxis.className = 'y-axis';
+  gridValues.forEach(v => {
+    const line = document.createElement('div');
+    line.className = 'y-gridline';
+    line.style.top = ((1 - v / maxPrice) * chartInnerH) + 'px';
+    const lbl = document.createElement('span');
+    lbl.className = 'y-label';
+    lbl.textContent = 'R$ ' + (v / 1000).toFixed(0) + 'k';
+    line.appendChild(lbl);
+    yAxis.appendChild(line);
+  });
+  chart.appendChild(yAxis);
+
+  // Bars
+  getSortedData().forEach((d, i) => {
+    const group = document.createElement('div');
+    group.className = 'bar-group';
+
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = ((d.price / maxPrice) * chartInnerH) + 'px';
+    bar.style.background = colorMap[d[colorKey]] || '#888';
+    bar.style.animationDelay = (i * 0.01) + 's';
+
+    const tip = document.createElement('div');
+    tip.className = 'tooltip';
+    tip.innerHTML = `<strong>${d.brand} ${d.model}</strong>${d.category} · ${d.engine}<br>R$ ${d.price.toLocaleString('pt-BR')}`;
+    bar.appendChild(tip);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'bar-label';
+    lbl.textContent = d.brand;
+
+    group.appendChild(bar);
+    group.appendChild(lbl);
+    chart.appendChild(group);
+  });
+
+  // Legend (only populate once)
+  const legend = document.getElementById(legendId);
+  if (!legend.children.length) {
+    Object.entries(colorMap).forEach(([key, color]) => {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      const dot = document.createElement('div');
+      dot.className = 'legend-dot';
+      dot.style.background = color;
+      item.appendChild(dot);
+      item.appendChild(document.createTextNode(key));
+      legend.appendChild(item);
+    });
+  }
+
+  document.getElementById(footId).textContent =
+    '↔ Ordenado por: ' + sortLabels[currentSort];
+}
+
+function rebuildAll() {
+  buildChart('chart-brand',    'legend-brand',    'foot-brand',    brandColors,    'brand');
+  buildChart('chart-category', 'legend-category', 'foot-category', categoryColors, 'category');
+  buildChart('chart-engine',   'legend-engine',   'foot-engine',   engineColors,   'engine');
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setSort(mode, btn) {
+  currentSort = mode;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  rebuildAll();
+}
+
+rebuildAll();
+</script>
+</body>
+</html>
